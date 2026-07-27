@@ -3,6 +3,7 @@ import bodyParser from "body-parser";
 import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
+import { MongoMemoryServer } from "mongodb-memory-server";
 import postRoutes from "./routes/posts.js";
 import userRoutes from "./routes/users.js";
 
@@ -23,8 +24,21 @@ const CONNECTION_URL = process.env.MONGO
 
 const PORT = process.env.PORT;
 
-mongoose.connect(CONNECTION_URL, { useNewUrlParser: true, useUnifiedTopology: true, }).then(() => app.listen(PORT, () => console.log(`Server running on port:${PORT}`)))
-    .catch((error) => console.log(error.message));
+let memoryServer;
+
+const startServer = async () => {
+    try {
+        await mongoose.connect(CONNECTION_URL, { useNewUrlParser: true, useUnifiedTopology: true, });
+    } catch (error) {
+        console.log(error.message);
+        memoryServer = await MongoMemoryServer.create();
+        await mongoose.connect(memoryServer.getUri(), { useNewUrlParser: true, useUnifiedTopology: true, });
+    }
+
+    app.listen(PORT, () => console.log(`Server running on port:${PORT}`));
+};
+
+startServer().catch((error) => console.log(error.message));
 
 
 
